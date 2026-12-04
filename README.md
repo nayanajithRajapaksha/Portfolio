@@ -22,4 +22,4 @@ The workflow sets Vite's base path automatically: `/` for `nayanajithRajapaksha.
 
 ## Content notes
 
-Update the project repository URLs in `src/App.tsx` where the brief only supplied the profile URL. The contact form is a direct `mailto:` link, so it works on static hosting without a third-party service. Email copy buttons use the browser clipboard where available and fall back to opening the mail client.
+Update the project repository URLs in `src/App.tsx` where the brief only supplied the profile URL. The contact form prepares an email in the visitor's mail app, so it works on static hosting without a third-party service. Email copy buttons use the browser clipboard where available and fall back to opening the mail client.
