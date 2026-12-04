@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Check, Copy, Github, Linkedin, MapPin, Menu, X } from 'lucide-react'
 
 type Project = { name: string; category: string; year: string; description: string; stack: string[]; repo: string; live?: string; mark: string; tone: string; featured?: boolean }
@@ -22,11 +22,55 @@ function App() {
   const [filter, setFilter] = useState('All')
   const [copied, setCopied] = useState(false)
   const [menu, setMenu] = useState(false)
+  const cursorRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (cursorRef.current) {
+        cursorRef.current.style.left = `${e.clientX}px`
+        cursorRef.current.style.top = `${e.clientY}px`
+      }
+    }
+    window.addEventListener('mousemove', handleMouseMove)
+    return () => window.removeEventListener('mousemove', handleMouseMove)
+  }, [])
+
+  useEffect(() => {
+    const targets = document.querySelectorAll<HTMLElement>(
+      '.section-heading, .filter-row, .project-card, .about-intro, .about-details, .detail-block, .timeline-item, .contact-content > .eyebrow, .contact-content > h2, .contact-content > p, .contact-actions, .contact-form, .contact-grid',
+    )
+    targets.forEach((target, index) => {
+      target.classList.add('reveal-on-scroll')
+      if (target.classList.contains('project-card')) {
+        target.style.setProperty('--reveal-delay', `${(index % 3) * 70}ms`)
+      }
+    })
+
+    if (!('IntersectionObserver' in window)) {
+      targets.forEach((target) => target.classList.add('is-visible'))
+      return
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible')
+          observer.unobserve(entry.target)
+        }
+      })
+    }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' })
+
+    targets.forEach((target) => observer.observe(target))
+    return () => observer.disconnect()
+  }, [])
+
   const visible = filter === 'All' ? projects : projects.filter((p) => p.category === filter)
+
   async function copyEmail() {
     try { await navigator.clipboard.writeText(email); setCopied(true); window.setTimeout(() => setCopied(false), 1800) }
     catch { window.location.href = `mailto:${email}` }
   }
+
   function sendMessage(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
@@ -34,12 +78,14 @@ function App() {
     const body = encodeURIComponent(`From: ${data.get('name')} (${data.get('reply')})\n\n${data.get('message')}`)
     window.location.href = `mailto:${email}?subject=${subject}&body=${body}`
   }
+
   return <>
+    <div className="cursor-glow" ref={cursorRef} />
     <header className="nav-wrap"><nav className="nav shell"><a href="#top" className="wordmark" aria-label="Chathuranga Nayanajith home"><span className="mark">cn</span><span>CHATHURANGA<br/><b>NAYANAJITH</b></span></a><button className="menu-toggle" onClick={() => setMenu(!menu)} aria-label="Toggle navigation">{menu ? <X/> : <Menu/>}</button><div className={`nav-links ${menu ? 'open' : ''}`}><a href="#work" onClick={() => setMenu(false)}>Work</a><a href="#about" onClick={() => setMenu(false)}>About</a><a href="#experience" onClick={() => setMenu(false)}>Experience</a><a href="#contact" className="nav-cta" onClick={() => setMenu(false)}>Let’s talk <ArrowUpRight size={15}/></a></div></nav></header>
     <main id="top">
-      <section className="hero shell"><div className="hero-copy"><div className="eyebrow"><span className="status-dot"/> AVAILABLE FOR OPPORTUNITIES <span className="eyebrow-line"/></div><h1><span className="hero-title-wide">Building software<br/>with <em>purpose.</em></span><span className="hero-title-narrow">Building<br/>software<br/>with <em>purpose.</em></span></h1><p className="hero-lede">I’m Chathuranga, a full-stack and applied AI engineer turning complex problems into useful, considered products.</p><div className="hero-actions"><a className="button button-solid" href="#work">Explore my work <ArrowDownRight size={17}/></a><a className="text-link" href="#contact">Get in touch <ArrowUpRight size={16}/></a></div><div className="hero-meta"><span><MapPin size={14}/> Malabe, Sri Lanka</span><span className="meta-divider"/><span>BSc (Hons) IT · AI</span></div></div><div className="hero-art" aria-label="Abstract engineering grid illustration"><div className="art-grid"/><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="art-core"><span>cn</span><i/></div><span className="art-label label-a">SYSTEMS / 01</span><span className="art-label label-b">AI × HUMAN</span><span className="art-coordinate">6°54' N<br/>79°58' E</span><span className="art-cross cross-a">+</span><span className="art-cross cross-b">+</span></div><a className="scroll-note" href="#work"><span>SCROLL TO EXPLORE</span><ArrowDown size={14}/></a></section>
-      <section className="ticker"><div className="ticker-track">{['FULL-STACK ENGINEERING','APPLIED AI','PRODUCT THINKING','BUILDING FOR PEOPLE','FULL-STACK ENGINEERING','APPLIED AI','PRODUCT THINKING','BUILDING FOR PEOPLE'].map((x,i)=><span key={i}>{x}<i>✳</i></span>)}</div></section>
-      <section id="work" className="section shell"><div className="section-heading"><div><div className="eyebrow">SELECTED WORK <span className="eyebrow-line"/></div><h2>Things I’ve <em>built.</em></h2></div><p className="section-aside">A mix of real products, ambitious prototypes, and experiments in making technology more useful.</p></div><div className="filter-row" role="group" aria-label="Filter projects">{filters.map((f) => <button key={f} className={`filter ${filter === f ? 'active' : ''}`} onClick={() => setFilter(f)}>{f}<span>{f === 'All' ? projects.length : projects.filter(p => p.category === f).length}</span></button>)}</div><div className="project-grid">{visible.map((p,i)=><article className={`project-card ${p.featured ? 'featured' : ''}`} key={p.name} style={{'--order': i} as React.CSSProperties}><div className={`project-visual ${p.tone}`}><div className="visual-noise"/><span className="project-index">PROJECT / {String(projects.indexOf(p)+1).padStart(2,'0')}</span><div className="project-glyph">{p.mark}</div><div className="visual-bottom"><span>{p.category}</span><span>{p.year}</span></div></div><div className="project-info"><div className="project-title"><h3>{p.name}</h3><a href={p.repo} target="_blank" rel="noreferrer" aria-label={`View ${p.name} repository`}><ArrowUpRight size={17}/></a></div><p>{p.description}</p><div className="tags">{p.stack.map(s=><span key={s}>{s}</span>)}</div><div className="card-links"><a href={p.repo} target="_blank" rel="noreferrer"><Github size={14}/> Repository <ArrowUpRight size={13}/></a>{p.live&&<a href={p.live} target="_blank" rel="noreferrer">Live demo <ArrowUpRight size={13}/></a>}</div></div></article>)}</div></section>
+      <section className="hero shell"><div className="hero-copy"><div className="eyebrow"><span className="status-dot"/> AVAILABLE FOR OPPORTUNITIES <span className="eyebrow-line"/></div><h1><span className="hero-title-wide">Building<br/>software<br/>with <em>purpose.</em></span><span className="hero-title-narrow">Building<br/>software<br/>with <em>purpose.</em></span></h1><p className="hero-lede">I’m Chathuranga, a full-stack and applied AI engineer turning complex problems into useful, considered products.</p><div className="hero-actions"><a className="button button-solid" href="#work">Explore my work <ArrowDownRight size={17}/></a><a className="text-link" href="#contact">Get in touch <ArrowUpRight size={16}/></a></div><div className="hero-meta"><span><MapPin size={14}/> Malabe, Sri Lanka</span><span className="meta-divider"/><span>BSc (Hons) IT · AI</span></div></div><div className="hero-art" aria-label="Abstract project preview collage"><div className="art-grid"/><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="art-core"><span>cn</span><i/></div><span className="art-label label-a">SYSTEMS / 01</span><span className="art-label label-b">AI × HUMAN</span><span className="art-coordinate">6°54' N<br/>79°58' E</span><span className="art-cross cross-a">+</span><span className="art-cross cross-b">+</span></div><a className="scroll-note" href="#work"><span>SCROLL TO EXPLORE</span><ArrowDown size={14}/></a></section>
+      <section className="ticker" aria-label="Project showcase"><div className="ticker-track">{[...projects, ...projects].map((p,i)=><a className="ticker-project" href="#work" key={`${p.name}-${i}`}><span className={`ticker-thumb ${p.tone}`}><b>{p.mark}</b><i>{String((i % projects.length)+1).padStart(2,'0')}</i></span><span className="ticker-caption">{p.name}<small>{p.category}</small></span></a>)}</div></section>
+      <section id="work" className="section shell"><div className="section-heading"><div><div className="eyebrow">SELECTED WORK <span className="eyebrow-line"/></div><h2>Things I’ve <em>built.</em></h2></div><p className="section-aside">A mix of real products, ambitious prototypes, and experiments in making technology more useful.</p></div><div className="filter-row" role="group" aria-label="Filter projects">{filters.map((f) => <button key={f} className={`filter ${filter === f ? 'active' : ''}`} onClick={() => setFilter(f)}>{f}<span>{f === 'All' ? projects.length : projects.filter(p => p.category === f).length}</span></button>)}</div><div className="project-grid">{visible.map((p,i)=><article className={`project-card ${p.featured ? 'featured' : ''}`} key={p.name} style={{'--order': i} as React.CSSProperties}><div className={`project-visual ${p.tone}`}><div className="visual-noise"/><span className="project-index">PROJECT / {String(projects.indexOf(p)+1).padStart(2,'0')}</span><div className="project-glyph">{p.mark}</div><div className="visual-bottom"><span>{p.category}</span><span>{p.year}</span></div></div><div className="project-info"><div className="project-title"><h3>{p.name}</h3><a href={p.repo} target="_blank" rel="noreferrer" aria-label={`View ${p.name} repository`}><ArrowUpRight size={17}/></a></div><p>{p.description}</p><div className="tags">{p.stack.map(s=><span key={s}>{s}</span>)}</div><div className="card-links"><a href={p.repo} target="_blank" rel="noreferrer"><Github size={14}/> Repo <ArrowUpRight size={13}/></a>{p.live&&<a href={p.live} target="_blank" rel="noreferrer">Live <ArrowUpRight size={13}/></a>}</div></div></article>)}</div></section>
       <section id="about" className="about-section"><div className="shell about-layout"><div className="about-intro"><div className="eyebrow">A LITTLE ABOUT ME <span className="eyebrow-line"/></div><h2>Curious by nature.<br/><em>Engineer by craft.</em></h2><p>I’m an IT undergraduate specializing in Artificial Intelligence at SLIIT. I enjoy working across the stack—from shaping a clear interface to building the systems and models behind it.</p><p>I care about thoughtful engineering: software that is dependable, useful, and made with the people who will use it in mind.</p><a className="text-link" href="#contact">Let’s make something matter <ArrowRight size={16}/></a></div><div className="about-details"><div className="detail-block"><span className="detail-label">CURRENTLY STUDYING</span><h3>Information Technology<br/><span>Specializing in Artificial Intelligence</span></h3><p>Sri Lanka Institute of Information Technology · Expected July 2028</p></div><div className="detail-block"><span className="detail-label">OUTSIDE THE EDITOR</span><div className="interest-list"><span>Portrait drawing</span><span>Hiking & camping</span><span>Robotics & automation</span></div></div><div className="detail-block"><span className="detail-label">TOOLS I REACH FOR</span><div className="tool-cloud"><span>TypeScript</span><span>React / Next.js</span><span>Python</span><span>FastAPI</span><span>PostgreSQL</span><span>LLMs & RAG</span><span>Docker</span><span>Node.js</span></div></div></div></div></section>
       <section id="experience" className="section shell experience-section"><div className="section-heading"><div><div className="eyebrow">WHERE I’VE BEEN <span className="eyebrow-line"/></div><h2>Experience & <em>growth.</em></h2></div><p className="section-aside">Learning through collaboration, shipping real software, and asking better questions.</p></div><div className="timeline">{[
         {role:'Intern AI Engineer',company:'Guardian Solutions',place:'Kandy, Sri Lanka',date:'NOV 2026 — PRESENT',desc:'Developing and debugging applied AI services, REST APIs, and LLM/RAG workflows in Python. Working with senior engineers on data processing and modular delivery.'},

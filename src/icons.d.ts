@@ -12,4 +12,7 @@ declare module 'lucide-react' {
   export const MapPin: Icon
   export const Menu: Icon
   export const X: Icon
+  export const Sparkles: Icon
+  export const ExternalLink: Icon
+  export const Code2: Icon
 }
